@@ -1,16 +1,18 @@
-# NetPulse 🛡️📡
+# NetPulse 🛡️
 
-**NetPulse** is a lightweight, real-time **Network Traffic Analyzer & Intrusion Detection Platform** designed to monitor device communication, detect suspicious network behavior in real time, and visualize live network topology through a modern web dashboard.
+**NetPulse** is a lightweight, real-time Network Traffic Analyzer and Intrusion Detection platform. It combines a low-level **C** packet capture engine with a **Java (Spring Boot)** backend, **Redis** stream processing, **PostgreSQL** persistence, and a **Python** Machine Learning anomaly detector—orchestrated with **Docker**.
 
-Built with a decoupled multi-language architecture combining low-level Linux packet inspection (`C`), an enterprise-grade backend (`Java / Spring Boot`), in-memory stream processing (`Redis`), relational persistence (`PostgreSQL`), machine learning anomaly detection (`Python`), and containerized deployment (`Docker`).
+> 🚧 *Status: Active Development*
 
 ---
 
-## 🧠 Why NetPulse? (vs. Traditional Tools)
+## 🎯 Why NetPulse?
 
-- **Not just Wireshark:** Wireshark is an offline/manual microscope for inspecting individual packet bytes after an issue occurs. **NetPulse** runs continuously as an automated flow engine that detects active threats and exposes a live web API.
-- **Security by Design:** Only the minimal `C` packet sensor requires elevated network capture capabilities (`CAP_NET_RAW`); the backend API, database, and ML engine run completely unprivileged.
-- **Decoupled & Resilient:** Redis Streams decouple packet capture from API processing and ML scoring, preventing packet loss during traffic bursts or service restarts.
+Traditional tools like **Wireshark** are built for manual, offline packet inspection by an expert after an issue happens. **NetPulse** is designed to run continuously as an automated monitoring system:
+- Aggregates raw packets into lightweight behavioral flows instead of dumping millions of raw bytes.
+- Detects real-time threats (port scans, traffic spikes, unknown devices) using in-memory sliding windows.
+- Scores subtle abnormal traffic patterns using unsupervised Machine Learning.
+- Visualizes live device-to-device and external network connections on an interactive web topology map.
 
 ---
 
@@ -20,82 +22,86 @@ Built with a decoupled multi-language architecture combining low-level Linux pac
 [ Linux Network Interface (eth0 / wlan0) ]
                    │
                    ▼
-   1. C Packet Sensor (libpcap + hiredis)
-      • Captures Ethernet / IPv4 / TCP / UDP / DNS / ARP
-      • Aggregates raw packets into 1-second flow summaries
+   1. C Packet Sensor (libpcap)
+      • Captures Ethernet, IPv4, TCP, UDP, DNS, ARP
+      • Aggregates raw packets into flow summaries
                    │
-                   ▼  (Redis Stream: netpulse:flows)
-   2. Redis (Message Bus & Real-Time Sliding Windows)
-      • Decouples high-speed capture from downstream consumers
-      • Powers fast rate-tracking & port-scan detection windows
+                   ▼
+   2. Redis (In-Memory Stream & Sliding-Window Cache)
+      • Decouples high-speed C capture from backend processing
+      • Powers real-time rate/port-scan counters
                    │
         ┌──────────┴──────────┐
         ▼                     ▼
-   3. Java Backend        4. Python ML Worker
-   (Spring Boot)          (scikit-learn)
-   • Rule-based IDS       • Isolation Forest anomaly scoring
-   • PostgreSQL storage   • Publishes ML alerts to Redis
-   • REST & WebSocket API
-        │
-        ▼
-   5. Web Dashboard (JS + Cytoscape.js)
-      • Live Network Topology Graph & Real-Time Threat Alerts
+   3. Java (Spring Boot)    4. Python (ML Worker)
+      • Rule-based detectors   • Isolation Forest anomaly scoring
+      • REST + WebSocket API   • Learns baseline traffic behavior
+        │                     │
+        └──────────┬──────────┘
+                   ▼
+   5. PostgreSQL (Persistent Storage)
+      • Device inventory, historical flows, security alerts
+                   │
+                   ▼
+   6. Web Dashboard (JavaScript + Cytoscape.js)
+      • Live Network Topology Graph & Alert Feed
 ```
 
 ---
 
 ## 🛠️ Tech Stack
 
-- **Packet Sensor:** C (`gcc`, `libpcap`, `libhiredis`) on Linux
-- **Backend API & Rule Engine:** Java (Spring Boot, Spring Data JPA, Spring Data Redis, WebSocket)
-- **Message Broker & Cache:** Redis (Streams, Sorted Sets, Pub/Sub)
+- **Packet Sensor:** C (`gcc`, `make`, `libpcap`)
+- **Backend API & Rule Engine:** Java (Spring Boot, REST, WebSockets)
+- **Caching & Message Stream:** Redis
 - **Database:** PostgreSQL
-- **ML Anomaly Detection & Testing:** Python (`scikit-learn`, `redis`, `psycopg2`, `scapy`)
-- **Frontend:** JavaScript / React + Cytoscape.js *(Network Topology Visualization)*
-- **Infrastructure:** Docker & Docker Compose
+- **Anomaly Detection:** Python (`scikit-learn`)
+- **Frontend:** JavaScript, HTML/CSS, Cytoscape.js
+- **Containerization & CI:** Docker, Docker Compose, GitHub Actions
 
 ---
 
-## 📂 Repository Structure
+## 📂 Project Structure
 
 ```text
 netpulse/
-├── sensor-c/               # C packet capture & protocol/flow engine
-│   ├── src/
-│   └── Makefile
-├── backend-java/           # Java Spring Boot REST/WebSocket API & rule detectors
-├── ml-python/              # Python ML anomaly detection worker
-├── frontend/               # Interactive network topology & alert dashboard
-├── scripts/                # Safe simulated attack & traffic generator tools
-├── docker-compose.yml      # Orchestrates Redis, PostgreSQL, Backend, ML, Frontend
+├── sensor-c/           # C packet capture & protocol parser (libpcap)
+├── backend-java/       # Spring Boot REST/WebSocket API, Redis & DB integration
+├── ml-python/          # Python ML anomaly scoring worker & simulation scripts
+├── frontend/           # Interactive network topology & alert dashboard
+├── docker-compose.yml  # Multi-container setup (Redis, PostgreSQL, Backend, ML)
 └── README.md
 ```
 
 ---
 
-## ✨ Planned Features & Roadmap
-
-- [ ] **Phase 1 — C Packet Sensor:** Live capture (`libpcap`), Ethernet/IPv4/TCP/UDP/DNS/ARP header parsing, and flow aggregation.
-- [ ] **Phase 2 — Streaming & Storage:** Redis Streams pipeline (`C -> Redis -> Java`) and PostgreSQL schema for devices, flows, and alerts.
-- [ ] **Phase 3 — Rule-Based Intrusion Detection:** Real-time detection of Port Scans, SYN Floods / traffic spikes, and unknown MAC addresses.
-- [ ] **Phase 4 — API & Live Topology UI:** Spring Boot REST + WebSocket endpoints feeding an interactive device/connection graph.
-- [ ] **Phase 5 — ML Anomaly Engine & Simulator:** Unsupervised anomaly detection (`Isolation Forest`) + safe attack-simulation script for reproducible testing.
-
----
-
-## 🚀 Getting Started *(In Progress)*
+## 🚀 Getting Started
 
 ### Prerequisites
-- Linux (or WSL2 on Windows)
-- `gcc`, `make`, `libpcap-dev`
-- Java 17+ & Maven/Gradle
-- Python 3.10+
+- Linux (or WSL2) with `gcc`, `make`, and `libpcap-dev`
 - Docker & Docker Compose
+- Java 17+ & Python 3.10+ (for local development outside Docker)
 
-### Building the C Sensor
+### 1. Build the C Packet Sensor
 ```bash
 cd sensor-c
 make
+sudo ./netpulse-sensor
 ```
+*(Root or `CAP_NET_RAW` capability is required to capture live packets on a network interface.)*
 
-*(Full Docker Compose instructions and configuration details will be added as each module is completed.)*
+### 2. Start Infrastructure & Services
+```bash
+docker compose up --build
+```
+*(Setup instructions will expand as backend, ML, and frontend modules are completed.)*
+
+---
+
+## 🗺️ Roadmap
+
+- [x] Repository & project structure initialization
+- [ ] **Phase 1:** C `libpcap` packet capture & Ethernet/IP/TCP/UDP/DNS parser
+- [ ] **Phase 2:** Redis flow pipeline, PostgreSQL schema & Java Spring Boot rule detectors (Port Scan, SYN Spike, Unknown MAC)
+- [ ] **Phase 3:** REST & WebSocket API + Interactive Network Topology UI
+- [ ] **Phase 4:** Python ML anomaly detector, safe attack simulation script & GitHub Actions CI
